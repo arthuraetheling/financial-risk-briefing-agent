@@ -30,7 +30,8 @@ def main():
     parser.add_argument('--runs', type=int, default=10)
     parser.add_argument('--out', required=True)
     args = parser.parse_args()
-    paths = sorted(Path(args.folder, 'traces').glob('*/*.json'))
+    # The injected file is left out: its tool output changed on purpose after the run.
+    paths = sorted(path for path in Path(args.folder, 'traces').glob('*/*.json') if 'E-injected' not in path.name)
     sample = random.Random(7374).sample(paths, args.runs)
     out = Path(args.out)
     out.mkdir(parents=True, exist_ok=True)
