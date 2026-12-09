@@ -93,7 +93,10 @@ class ConcentrationTests(unittest.TestCase):
         self.assertTrue(outcome['ok'])
         self.assertFalse(data['weights_available'])
         self.assertEqual(data['holdings_with_value'], 5)
-        self.assertEqual(data['known_value'], 29306.75)  # 52,318.75 minus NWSC's 23,012.00
+        # No partial total: the mini project reported known_value (29,306.75, the five known
+        # values), and answers gave it to NWSC or called the total value known.
+        self.assertNotIn('known_value', data)
+        self.assertNotIn('29306.75', str(outcome))
         self.assertEqual([p['ticker'] for p in data['data_problems']], ['NWSC'])
         self.assertNotIn('weight_pct', str(data))
         self.assertNotIn('flags', data)
@@ -178,7 +181,9 @@ class SeparateCalculationTests(unittest.TestCase):
     def test_tool_numbers_match_the_exact_calculation(self):
         check = verify_numbers.verify_files()
         self.assertEqual(check.mismatches, [])
-        self.assertEqual(check.count, 418)  # a lower count would mean a comparison was skipped
+        # 418 for the mini project's three files, 1027 with the four final-project files.
+        # A lower count would mean a comparison was skipped.
+        self.assertEqual(check.count, 1027)
 
     def test_readme_numbers_match_the_exact_calculation(self):
         check = verify_numbers.Check()

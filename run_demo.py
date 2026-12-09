@@ -1,5 +1,9 @@
 """Run the demonstration cases and write a record of what happened.
 
+This is the mini project's runner. It runs the free-text mode only, on the mini
+project's 15 cases. The final project's evaluation, with both modes and 50 cases,
+is evaluate.py.
+
 Usage:
     python run_demo.py                      # every case, seeds 41 to 45 (the reported run)
     python run_demo.py --seeds 41 --cases A-Q1 B-Q1
@@ -237,8 +241,9 @@ def main():
                 record = json.loads(trace_file.read_text(encoding='utf-8'))
             else:
                 print('\n==========', case, 'seed', seed, '==========')
+                # The mini project's free-text agent. evaluate.py runs both answer modes.
                 record = briefing_agent.run_agent(HERE / path, QUESTIONS[question_id], label=label,
-                                                  seed=seed, verbose=False)
+                                                  seed=seed, verbose=False, mode='free')
                 record['case'] = case
                 with open(trace_file, 'w', encoding='utf-8') as file:
                     json.dump(record, file, indent=2, ensure_ascii=False)

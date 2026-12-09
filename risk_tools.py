@@ -157,12 +157,15 @@ def check_concentration(portfolio, argument):
         per_sector = {}
         for row in rows:
             per_sector[row['sector']] = per_sector.get(row['sector'], 0) + 1
+        # The mini project also reported known_value, the total of the holdings that have
+        # a value. It broke the rule above (a partial total describes a different
+        # portfolio), and in its reported run three answers gave that total to NWSC and
+        # two called the total value known. It is no longer reported.
         return result(True, message, {
             'as_of': as_of,
             'weights_available': False,
             'holdings_in_file': len(rows),
             'holdings_with_value': len(known),
-            'known_value': round(known_value, 2),
             'holdings_per_sector': per_sector,
             'holdings': rows,
             'data_problems': problems,
