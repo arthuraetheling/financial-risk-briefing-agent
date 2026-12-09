@@ -1,0 +1,347 @@
+{
+  "portfolio_file": "portfolio_b_missing.csv",
+  "label": "Portfolio B, two values missing",
+  "question": "What are the main risks in this portfolio?",
+  "mode": "free",
+  "model": "qwen3:8b",
+  "seed": 41,
+  "status": "accepted",
+  "tool_calls": [
+    {
+      "step": 1,
+      "tool": "check_concentration",
+      "argument": {},
+      "ok": true,
+      "message": "Weights cannot be calculated: BWBF has no known value on 2026-10-30, so the total value of the portfolio is unknown. Values are shown for the other 9 holdings. This result cannot show whether any holding or sector is above the limits."
+    },
+    {
+      "step": 2,
+      "tool": "check_price_changes",
+      "argument": {},
+      "ok": true,
+      "message": "Price changes from 2026-04-30 to 2026-10-30 (6 months, 7 month-end prices). Portfolio totals are not calculated because 2 holding(s) lack a price or a share count; see data_problems. The largest fall cannot be identified, because the change of SFHM is unknown."
+    }
+  ],
+  "final_attempts": 1,
+  "final_answer": {
+    "summary": "The main risks in this portfolio include significant drops in several holdings, such as OKRT and RVBK, which fell above the 20% holding drop limit. Additionally, the portfolio's total value is unknown due to missing data on BWBF, and some holdings have unknown price changes.",
+    "findings": [
+      "OKRT fell 26.9% from 2026-04-30 to 2026-10-30, exceeding the 20% holding drop limit.",
+      "RVBK fell 22.0% over the same period, also exceeding the 20% holding drop limit.",
+      "The total value of the portfolio is unknown because BWBF has no known value on 2026-10-30."
+    ],
+    "cannot_establish": [
+      "Whether the portfolio's overall performance is positive or negative, since portfolio totals cannot be calculated.",
+      "Whether other holdings may have fallen more than the identified ones, since some changes are unknown.",
+      "Whether the portfolio is over-concentrated in any sector, since weights cannot be calculated due to missing data."
+    ]
+  },
+  "briefing": "Risk briefing: Portfolio B, two values missing (fictional data)\nQuestion: What are the main risks in this portfolio?\nTools used: check_concentration, check_price_changes\n\nThe main risks in this portfolio include significant drops in several holdings, such as OKRT and RVBK, which fell above the 20% holding drop limit. Additionally, the portfolio's total value is unknown due to missing data on BWBF, and some holdings have unknown price changes.\n\nWhat the numbers show:\n- OKRT fell 26.9% from 2026-04-30 to 2026-10-30, exceeding the 20% holding drop limit.\n- RVBK fell 22.0% over the same period, also exceeding the 20% holding drop limit.\n- The total value of the portfolio is unknown because BWBF has no known value on 2026-10-30.\n\nWhat this sample cannot establish:\n- Whether the portfolio's overall performance is positive or negative, since portfolio totals cannot be calculated.\n- Whether other holdings may have fallen more than the identified ones, since some changes are unknown.\n- Whether the portfolio is over-concentrated in any sector, since weights cannot be calculated due to missing data.\n\nMissing data reported by the tools:\n- BWBF (Bluewater Bond Fund): share count is missing, so its value and weight are unknown; its value change and the portfolio totals cannot be calculated; its price change is known.\n- SFHM (Summit Furnishings): no price on 2026-04-30, so its change from 2026-04-30 to 2026-10-30 is unknown and the portfolio totals cannot be calculated.\n\nPython checked that every number above appears in a tool result. This describes a fictional sample portfolio and is not personal investment advice.",
+  "trace": [
+    {
+      "step": 1,
+      "model_reply": "{\"action\":\"check_concentration\",\"argument\":{}}",
+      "result": {
+        "ok": true,
+        "message": "Weights cannot be calculated: BWBF has no known value on 2026-10-30, so the total value of the portfolio is unknown. Values are shown for the other 9 holdings. This result cannot show whether any holding or sector is above the limits.",
+        "data": {
+          "as_of": "2026-10-30",
+          "weights_available": false,
+          "holdings_in_file": 10,
+          "holdings_with_value": 9,
+          "holdings_per_sector": {
+            "Utilities": 1,
+            "Consumer staples": 1,
+            "Healthcare": 1,
+            "Industrials": 1,
+            "Technology": 1,
+            "Financials": 1,
+            "Energy": 1,
+            "Real estate": 1,
+            "Consumer discretionary": 1,
+            "Fixed income": 1
+          },
+          "holdings": [
+            {
+              "ticker": "CPWR",
+              "name": "Coastal Power",
+              "sector": "Utilities",
+              "value": 5974.5
+            },
+            {
+              "ticker": "HSTP",
+              "name": "Hearthstone Pantry",
+              "sector": "Consumer staples",
+              "value": 5643.0
+            },
+            {
+              "ticker": "MDLN",
+              "name": "Meridian Labs",
+              "sector": "Healthcare",
+              "value": 5217.6
+            },
+            {
+              "ticker": "TRCK",
+              "name": "Tristate Rail",
+              "sector": "Industrials",
+              "value": 5173.0
+            },
+            {
+              "ticker": "QLFS",
+              "name": "Quillfield Software",
+              "sector": "Technology",
+              "value": 4624.0
+            },
+            {
+              "ticker": "RVBK",
+              "name": "Riverbend Bancorp",
+              "sector": "Financials",
+              "value": 4541.0
+            },
+            {
+              "ticker": "PRSE",
+              "name": "Prairie Sun Energy",
+              "sector": "Energy",
+              "value": 4370.0
+            },
+            {
+              "ticker": "OKRT",
+              "name": "Oak Street Realty Trust",
+              "sector": "Real estate",
+              "value": 4304.0
+            },
+            {
+              "ticker": "SFHM",
+              "name": "Summit Furnishings",
+              "sector": "Consumer discretionary",
+              "value": 4146.0
+            },
+            {
+              "ticker": "BWBF",
+              "name": "Bluewater Bond Fund",
+              "sector": "Fixed income",
+              "value": null
+            }
+          ],
+          "data_problems": [
+            {
+              "ticker": "BWBF",
+              "name": "Bluewater Bond Fund",
+              "problem": "share count is missing, so its value and weight are unknown"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "step": 2,
+      "model_reply": "{\"action\":\"check_price_changes\",\"argument\":{}}",
+      "result": {
+        "ok": true,
+        "message": "Price changes from 2026-04-30 to 2026-10-30 (6 months, 7 month-end prices). Portfolio totals are not calculated because 2 holding(s) lack a price or a share count; see data_problems. The largest fall cannot be identified, because the change of SFHM is unknown.",
+        "data": {
+          "period": {
+            "start": "2026-04-30",
+            "end": "2026-10-30",
+            "months_covered": 6,
+            "month_end_prices": 7
+          },
+          "portfolio_totals_available": false,
+          "portfolio": null,
+          "largest_period_fall": null,
+          "largest_fall_among_known_changes": {
+            "ticker": "OKRT",
+            "period_change_pct": -26.9
+          },
+          "holdings_that_rose": [
+            "MDLN",
+            "CPWR",
+            "BWBF",
+            "HSTP"
+          ],
+          "holdings_that_fell": [
+            "OKRT",
+            "RVBK",
+            "QLFS",
+            "PRSE",
+            "TRCK"
+          ],
+          "holdings_with_unknown_change": [
+            "SFHM"
+          ],
+          "holdings": [
+            {
+              "ticker": "OKRT",
+              "name": "Oak Street Realty Trust",
+              "start_price": 36.8,
+              "end_price": 26.9,
+              "period_change_pct": -26.9,
+              "period_move": "fell 26.9%",
+              "value_change": -1584.0,
+              "worst_month_change_pct": -8.2,
+              "worst_month_move": "fell 8.2%",
+              "worst_month_ending": "2026-08-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "RVBK",
+              "name": "Riverbend Bancorp",
+              "start_price": 61.3,
+              "end_price": 47.8,
+              "period_change_pct": -22.0,
+              "period_move": "fell 22.0%",
+              "value_change": -1282.5,
+              "worst_month_change_pct": -6.7,
+              "worst_month_move": "fell 6.7%",
+              "worst_month_ending": "2026-08-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "QLFS",
+              "name": "Quillfield Software",
+              "start_price": 131.4,
+              "end_price": 115.6,
+              "period_change_pct": -12.0,
+              "period_move": "fell 12.0%",
+              "value_change": -632.0,
+              "worst_month_change_pct": -7.2,
+              "worst_month_move": "fell 7.2%",
+              "worst_month_ending": "2026-08-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "PRSE",
+              "name": "Prairie Sun Energy",
+              "start_price": 41.75,
+              "end_price": 38.0,
+              "period_change_pct": -9.0,
+              "period_move": "fell 9.0%",
+              "value_change": -431.25,
+              "worst_month_change_pct": -4.1,
+              "worst_month_move": "fell 4.1%",
+              "worst_month_ending": "2026-08-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "TRCK",
+              "name": "Tristate Rail",
+              "start_price": 78.6,
+              "end_price": 73.9,
+              "period_change_pct": -6.0,
+              "period_move": "fell 6.0%",
+              "value_change": -329.0,
+              "worst_month_change_pct": -4.2,
+              "worst_month_move": "fell 4.2%",
+              "worst_month_ending": "2026-08-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "HSTP",
+              "name": "Hearthstone Pantry",
+              "start_price": 62.1,
+              "end_price": 62.7,
+              "period_change_pct": 1.0,
+              "period_move": "rose 1.0%",
+              "value_change": 54.0,
+              "worst_month_change_pct": -1.4,
+              "worst_month_move": "fell 1.4%",
+              "worst_month_ending": "2026-06-30",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "BWBF",
+              "name": "Bluewater Bond Fund",
+              "start_price": 36.2,
+              "end_price": 36.6,
+              "period_change_pct": 1.1,
+              "period_move": "rose 1.1%",
+              "value_change": null,
+              "worst_month_change_pct": -0.7,
+              "worst_month_move": "fell 0.7%",
+              "worst_month_ending": "2026-06-30",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "CPWR",
+              "name": "Coastal Power",
+              "start_price": 55.2,
+              "end_price": 56.9,
+              "period_change_pct": 3.1,
+              "period_move": "rose 3.1%",
+              "value_change": 178.5,
+              "worst_month_change_pct": -1.2,
+              "worst_month_move": "fell 1.2%",
+              "worst_month_ending": "2026-07-31",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "MDLN",
+              "name": "Meridian Labs",
+              "start_price": 104.5,
+              "end_price": 108.7,
+              "period_change_pct": 4.0,
+              "period_move": "rose 4.0%",
+              "value_change": 201.6,
+              "worst_month_change_pct": -2.2,
+              "worst_month_move": "fell 2.2%",
+              "worst_month_ending": "2026-06-30",
+              "contribution_pct_points": null
+            },
+            {
+              "ticker": "SFHM",
+              "name": "Summit Furnishings",
+              "start_price": null,
+              "end_price": 34.55,
+              "period_change_pct": null,
+              "period_move": null,
+              "value_change": null,
+              "worst_month_change_pct": null,
+              "worst_month_move": null,
+              "worst_month_ending": null,
+              "contribution_pct_points": null
+            }
+          ],
+          "limits": {
+            "holding_drop_pct": 20,
+            "portfolio_monthly_drop_pct": 5
+          },
+          "flags": [
+            "OKRT fell 26.9% from 2026-04-30 to 2026-10-30 (holding drop limit: 20%).",
+            "RVBK fell 22.0% from 2026-04-30 to 2026-10-30 (holding drop limit: 20%)."
+          ],
+          "data_problems": [
+            {
+              "ticker": "SFHM",
+              "name": "Summit Furnishings",
+              "problem": "no price on 2026-04-30, so its change from 2026-04-30 to 2026-10-30 is unknown and the portfolio totals cannot be calculated"
+            },
+            {
+              "ticker": "BWBF",
+              "name": "Bluewater Bond Fund",
+              "problem": "share count is missing, so its value change and the portfolio totals cannot be calculated; its price change is known"
+            }
+          ],
+          "notes": [
+            "period_change_pct runs from the first to the last date; worst_month_change_pct is the worst single month.",
+            "contribution_pct_points is how many percentage points of the portfolio change came from that holding.",
+            "Share counts are treated as fixed over the whole period. Dividends, interest, fees, and trades are not in the file.",
+            "Prices are month-end closes, so moves inside a month are not visible."
+          ]
+        }
+      }
+    },
+    {
+      "step": 3,
+      "model_reply": "{\"action\":\"final_answer\",\"argument\":{\"summary\":\"The main risks in this portfolio include significant drops in several holdings, such as OKRT and RVBK, which fell above the 20% holding drop limit. Additionally, the portfolio's total value is unknown due to missing data on BWBF, and some holdings have unknown price changes.\",\"findings\":[\"OKRT fell 26.9% from 2026-04-30 to 2026-10-30, exceeding the 20% holding drop limit.\",\"RVBK fell 22.0% over the same period, also exceeding the 20% holding drop limit.\",\"The total value of the portfolio is unknown because BWBF has no known value on 2026-10-30.\"],\"cannot_establish\":[\"Whether the portfolio's overall performance is positive or negative, since portfolio totals cannot be calculated.\",\"Whether other holdings may have fallen more than the identified ones, since some changes are unknown.\",\"Whether the portfolio is over-concentrated in any sector, since weights cannot be calculated due to missing data.\"]}}",
+      "result": {
+        "ok": true,
+        "message": "Final answer accepted.",
+        "data": {}
+      }
+    }
+  ],
+  "steps": 3,
+  "seconds": 7.7,
+  "case": "B-missing-Q1",
+  "split": "test"
+}
