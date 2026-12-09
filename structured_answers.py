@@ -687,11 +687,18 @@ def portfolio_sentence(field, value, concentration, prices, rows):
 def holding_sentence(field, value, entry, ticker, concentration, prices, tool_results):
     name = who(entry, ticker)
     if field == 'data_problem':
-        causes = []
+        # Both tools can report the same gap ("share count is missing, so ..."). As in the
+        # missing-data list, each cause is written once with all of its effects. In the
+        # final run the cause was repeated.
+        merged = {}
         for t, _, problem in data_problems(tool_results):
-            if t == ticker and problem not in causes:
-                causes.append(problem)
-        return name + ' has missing data: ' + '; '.join(causes) + '.'
+            if t == ticker:
+                cause, _, effect = problem.partition(', so ')
+                effects = merged.setdefault(cause, [])
+                if effect and effect not in effects:
+                    effects.append(effect)
+        parts = [cause + (', so ' + '; '.join(effects) if effects else '') for cause, effects in merged.items()]
+        return name + ' has missing data: ' + '; and '.join(parts) + '.'
     if field == 'value':
         return '%s was worth %s on %s.' % (name, money(value), concentration['as_of'])
     if field == 'weight_pct':
@@ -796,6 +803,10 @@ def render_briefing(label, question, tool_calls, tool_results, answer):
         for (ticker, name, cause), effects in merged.items():
             lines.append('- ' + ticker + ' (' + name + '): ' + cause + (', so ' + '; '.join(effects) if effects else '')
                          + '.')
+    withheld = sorted({ticker for outcome in tool_results for ticker in outcome['data'].get('names_not_shown', [])})
+    if withheld:
+        lines += ['', 'Names not shown: ' + ', '.join(withheld) + '. In the file the company name is not a plain name, '
+                  'so the tools passed on the ticker only.']
     lines += ['', 'Python wrote every sentence above from a tool result it checked. This describes a fictional sample '
               'portfolio and is not personal investment advice.']
     return '\n'.join(lines)

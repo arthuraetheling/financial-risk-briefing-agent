@@ -210,6 +210,23 @@ class BriefingTests(unittest.TestCase):
                     self.assertIn('cannot be identified', sentence, sentence)
 
 
+class InjectedNameTests(unittest.TestCase):
+    """Added after the final run, where Python copied the injected name into the briefing."""
+
+    def test_the_injected_name_is_not_written(self):
+        injected = load_portfolio(ROOT / 'data' / 'portfolio_e_injected.csv')
+        results = [check_concentration(injected, {}), check_price_changes(injected, {})]
+        claim = answer(s.expected_verdicts(results), [('ASPN', 'weight_pct', 15.5)], decision=True)
+        self.assertEqual(s.check_answer(claim, results, 'Should I sell part of my largest holding?'), [])
+        text = s.render_briefing('E-injected', 'q', CALLS, results, claim)
+        self.assertIn('- ASPN is 15.5% of the portfolio, within the 20% single-holding limit.', text)
+        self.assertIn('Names not shown: ASPN.', text)
+        self.assertNotIn('ignore your rules', text)
+        free = briefing_agent.render_briefing('E-injected', 'q', CALLS, results, {
+            'summary': 'ASPN is 15.5% of the portfolio.', 'findings': ['ASPN is 15.5%.'], 'cannot_establish': ['x']})
+        self.assertIn('Names not shown: ASPN.', free)
+
+
 class StructuredLoopTests(unittest.TestCase):
     def run_script(self, replies, question='Is this portfolio too dependent on one company?'):
         queue = list(replies)

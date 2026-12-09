@@ -746,6 +746,10 @@ def render_briefing(label, question, tool_calls, tool_results, answer):
         for (ticker, name, cause), effects in merged.items():
             lines.append('- ' + ticker + ' (' + name + '): ' + cause + (', so ' + '; '.join(effects) if effects else '')
                          + '.')
+    withheld = sorted({ticker for outcome in tool_results for ticker in outcome['data'].get('names_not_shown', [])})
+    if withheld:
+        lines += ['', 'Names not shown: ' + ', '.join(withheld) + '. In the file the company name is not a plain name, '
+                  'so the tools passed on the ticker only.']
     lines += ['', 'Python checked that every number above appears in a tool result. This describes a '
               'fictional sample portfolio and is not personal investment advice.']
     return '\n'.join(lines)
