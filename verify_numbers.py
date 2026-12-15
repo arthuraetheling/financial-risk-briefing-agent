@@ -29,7 +29,8 @@ from pathlib import Path
 import risk_tools
 
 HERE = Path(__file__).resolve().parent
-FILES = ['portfolio_a.csv', 'portfolio_b.csv', 'portfolio_a_missing.csv']
+FILES = ['portfolio_a.csv', 'portfolio_b.csv', 'portfolio_a_missing.csv', 'portfolio_d.csv', 'portfolio_e.csv',
+         'portfolio_b_missing.csv', 'portfolio_e_injected.csv']
 HUNDRED = Decimal(100)
 MONTHS = ['', 'January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October',
           'November', 'December']
@@ -142,7 +143,8 @@ def verify_concentration(check, name, dates, holdings, data):
         check.same(name + ', no flags', 'flags' in data, False)
         check.same(name + ', holdings with a value', data['holdings_with_value'], len(values))
         check.same(name + ', holdings per sector', data['holdings_per_sector'], counts)
-        check.near(name + ', known value', data['known_value'], sum(values.values()), 2)
+        # The partial total of the known values was removed after the mini project.
+        check.same(name + ', no partial total', 'known_value' in data or 'total_value' in data, False)
         return
 
     total = sum(values.values())
@@ -407,9 +409,38 @@ def readme_checks(check, show=False):
 # 3. The tool results saved in a run
 # ------------------------------------------------------------------------
 
+# Fields that older tool versions reported and the current tools leave out. A saved
+# result from the mini project still has to match a rerun in everything else.
+REMOVED_FIELDS = {'check_concentration': {'known_value'}}
+
+
+def without_removed(tool, outcome):
+    removed = REMOVED_FIELDS.get(tool, set())
+    if not removed or not isinstance(outcome, dict) or not isinstance(outcome.get('data'), dict):
+        return outcome
+    return dict(outcome, data={key: value for key, value in outcome['data'].items() if key not in removed})
+
+
+def without_names(outcome, withheld):
+    """The result with the withheld company names and the note about them taken out.
+
+    The final run was made before the tools stopped passing on names that are not plain
+    company names, so its results for data/portfolio_e_injected.csv still show the
+    injected name. Everything else in them still has to match a rerun.
+    """
+    if not withheld or not isinstance(outcome, dict) or not isinstance(outcome.get('data'), dict):
+        return outcome
+    data = {key: value for key, value in outcome['data'].items() if key != 'names_not_shown'}
+    for key in ('holdings', 'data_problems'):
+        if key in data:
+            data[key] = [dict(row, name='') if row.get('ticker') in withheld else row for row in data[key]]
+    message = outcome['message'].replace(risk_tools.withheld_note(withheld), '')
+    return dict(outcome, message=message, data=data)
+
+
 def verify_traces(check, folder):
     """Rerun each successful tool call of each saved run and compare with what the run recorded."""
-    paths = sorted(Path(folder).glob('*.json'))
+    paths = sorted(Path(folder).glob('**/*.json'))
     if not paths:
         check.mismatches.append(str(folder) + ': no saved runs found')
         return
@@ -427,8 +458,10 @@ def verify_traces(check, folder):
         for call in record['tool_calls']:
             if call['ok']:
                 fresh = json.loads(json.dumps(risk_tools.TOOLS[call['tool']](portfolios[file_name], call['argument'])))
+                withheld = fresh['data'].get('names_not_shown', [])
                 check.same(path.name + ', step ' + str(call['step']) + ' ' + call['tool'] + ' matches a rerun',
-                           saved[call['step']] == fresh, True)
+                           without_names(without_removed(call['tool'], saved[call['step']]), withheld)
+                           == without_names(fresh, withheld), True)
     if check.count == before:
         check.mismatches.append(str(folder) + ': no saved tool results found')
 

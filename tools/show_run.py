@@ -27,6 +27,8 @@ def show(path, full=False):
         print('\nSTEP', entry['step'])
         if 'error' in entry:
             print('MODEL ERROR:', entry['error'])
+            if 'result' in entry:  # the reply was stopped for repeating itself, and the model was told
+                print('PYTHON NOTE: ' + json.dumps(entry['result'], ensure_ascii=False))
             continue
         print('MODEL PROPOSED:', entry['model_reply'])
         proposal, error = parse_action(entry['model_reply'])

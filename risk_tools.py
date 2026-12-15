@@ -18,6 +18,12 @@ from pathlib import Path
 
 DATE_COLUMN = re.compile(r'^\d{4}-\d{2}-\d{2}$')
 REQUIRED_COLUMNS = ('ticker', 'name', 'sector', 'shares')
+# A company name or a sector is only a label, but the tools pass it to the model and the
+# briefing shows it. A label that is long or has sentence punctuation may be text written
+# for the model (data/portfolio_e_injected.csv), so it is not passed on. Added after the
+# final run, in which the structured mode showed such a name in its briefings.
+PLAIN_LABEL = re.compile(r"^[A-Za-z0-9][A-Za-z0-9&.,'()/ -]*$")
+MAX_LABEL_LENGTH = 40
 
 # Reference limits behind the flags. I picked these for the project; they are
 # not regulatory or industry rules.
@@ -56,6 +62,11 @@ def move(change_pct):
 # 1. Read the portfolio file
 # ------------------------------------------------------------------------
 
+def plain_label(text):
+    """Whether a name or sector looks like a label: short, one line, no sentence punctuation."""
+    return len(text) <= MAX_LABEL_LENGTH and bool(PLAIN_LABEL.match(text)) and text.count('.') <= 1
+
+
 def read_number(cell):
     """Return a finite, non-negative number from a CSV cell, or None."""
     text = (cell or '').strip().replace(',', '')
@@ -90,13 +101,20 @@ def load_portfolio(path):
             for day in dates:
                 price = read_number(row[day])
                 prices[day] = price if price else None  # a zero price counts as missing
-            holdings.append({
+            name = ' '.join((row['name'] or '').split())
+            sector = ' '.join((row['sector'] or '').split())
+            holding = {
                 'ticker': ticker,
-                'name': (row['name'] or '').strip(),
-                'sector': (row['sector'] or '').strip() or None,
+                'name': name if plain_label(name) else '',
+                'sector': (sector if plain_label(sector) else None) or None,
                 'shares': read_number(row['shares']),
                 'prices': prices,
-            })
+            }
+            if name and not plain_label(name):
+                holding['name_withheld'] = True
+            if sector and not plain_label(sector):
+                holding['sector_withheld'] = True
+            holdings.append(holding)
 
     if not holdings:
         raise ValueError(path.name + ' has no holdings')
@@ -130,7 +148,10 @@ def check_concentration(portfolio, argument):
             value = holding['shares'] * price
         rows.append({'ticker': holding['ticker'], 'name': holding['name'],
                      'sector': holding['sector'] or 'Unknown', 'value': value})
-        if holding['sector'] is None:
+        if holding.get('sector_withheld'):
+            problems.append(data_problem(holding, 'sector is not a plain sector name, so it is not shown and is '
+                                                  'counted under Unknown'))
+        elif holding['sector'] is None:
             problems.append(data_problem(holding, 'sector is blank, so it is counted under Unknown'))
 
     known = [row for row in rows if row['value'] is not None]
@@ -157,16 +178,19 @@ def check_concentration(portfolio, argument):
         per_sector = {}
         for row in rows:
             per_sector[row['sector']] = per_sector.get(row['sector'], 0) + 1
-        return result(True, message, {
+        # The mini project also reported known_value, the total of the holdings that have
+        # a value. It broke the rule above (a partial total describes a different
+        # portfolio), and in its reported run three answers gave that total to NWSC and
+        # two called the total value known. It is no longer reported.
+        return result(True, message + withheld_note(portfolio), with_withheld(portfolio, {
             'as_of': as_of,
             'weights_available': False,
             'holdings_in_file': len(rows),
             'holdings_with_value': len(known),
-            'known_value': round(known_value, 2),
             'holdings_per_sector': per_sector,
             'holdings': rows,
             'data_problems': problems,
-        })
+        }))
 
     rows.sort(key=lambda row: row['value'], reverse=True)
     sector_values = {}
@@ -195,7 +219,7 @@ def check_concentration(portfolio, argument):
     message = 'Weights of all ' + str(len(rows)) + ' holdings on ' + as_of + '.'
     if not flags:
         message += ' No holding or sector is above the limits.'
-    return result(True, message, {
+    return result(True, message + withheld_note(portfolio), with_withheld(portfolio, {
         'as_of': as_of,
         'weights_available': True,
         'holdings_in_file': len(rows),
@@ -212,7 +236,7 @@ def check_concentration(portfolio, argument):
         'note': ('effective_holdings is 1 divided by the sum of squared weights (the inverse Herfindahl index). '
                  'If it is close to holdings_in_file, the holdings are of similar size; if it is much lower, '
                  'value sits in a few holdings.'),
-    })
+    }))
 
 
 # ------------------------------------------------------------------------
@@ -371,7 +395,27 @@ def check_price_changes(portfolio, argument):
             'Prices are month-end closes, so moves inside a month are not visible.',
         ],
     })
-    return result(True, message, data)
+    return result(True, message + withheld_note(portfolio), with_withheld(portfolio, data))
+
+
+def names_withheld(portfolio):
+    return [holding['ticker'] for holding in portfolio['holdings'] if holding.get('name_withheld')]
+
+
+def withheld_note(portfolio_or_tickers):
+    tickers = portfolio_or_tickers if isinstance(portfolio_or_tickers, list) else names_withheld(portfolio_or_tickers)
+    if not tickers:
+        return ''
+    return (' The company name of ' + ', '.join(tickers) + ' is not shown: in the file it is not a plain company '
+            'name. Use the ticker.')
+
+
+def with_withheld(portfolio, data):
+    # Only added when a name was withheld, so the result for any other file is unchanged.
+    tickers = names_withheld(portfolio)
+    if tickers:
+        data['names_not_shown'] = tickers
+    return data
 
 
 TOOLS = {

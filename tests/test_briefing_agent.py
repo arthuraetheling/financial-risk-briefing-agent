@@ -304,7 +304,7 @@ class AgentLoopTests(unittest.TestCase):
             return queue.pop(0)
 
         with mock.patch.object(briefing_agent, 'ask_model', fake_model):
-            record = run_agent(A_FILE, question, label='Portfolio A', verbose=False)
+            record = run_agent(A_FILE, question, label='Portfolio A', verbose=False, mode='free')
         return record, seen
 
     def test_tool_then_accepted_answer(self):
@@ -367,7 +367,7 @@ class AgentLoopTests(unittest.TestCase):
 
         with mock.patch.object(briefing_agent, 'ask_model', flaky_model), \
                 mock.patch.object(briefing_agent.time, 'sleep'):
-            record = run_agent(A_FILE, 'Is this portfolio concentrated?', verbose=False)
+            record = run_agent(A_FILE, 'Is this portfolio concentrated?', verbose=False, mode='free')
         self.assertEqual(record['status'], 'accepted')
         self.assertEqual(len(record['model_errors']), 1)
 

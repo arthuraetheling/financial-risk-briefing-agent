@@ -1,15 +1,21 @@
 """Financial Risk Briefing Agent.
 
 The model reads a question about a fictional portfolio, chooses which of the
-two calculation tools in risk_tools.py to call, and then writes a short
-briefing. Python runs the tools, checks the final answer, and keeps a record
-of every step. The loop follows the Agent Airways harness from class: one
-JSON action at a time, a tool result after each action, and Python checks
-before anything counts as finished.
+two calculation tools in risk_tools.py to call, and then answers. Python runs
+the tools, checks the final answer, and keeps a record of every step. The loop
+follows the Agent Airways harness from class: one JSON action at a time, a tool
+result after each action, and Python checks before anything counts as finished.
+
+There are two answer modes:
+- structured (default, final project): the model picks facts, verdicts and
+  limitations; Python checks each one exactly and writes every sentence
+  (structured_answers.py);
+- free (the mini project): the model writes the briefing and Python checks
+  the text with the pattern checks below.
 
 Usage:
     python briefing_agent.py data/portfolio_a.csv "What are the main risks in this portfolio?"
-    python briefing_agent.py data/portfolio_b.csv --seed 1 --trace run.json
+    python briefing_agent.py data/portfolio_b.csv --mode free --seed 1 --trace run.json
 """
 
 import argparse
@@ -63,6 +69,10 @@ def prepare_ollama():
     print('Ollama is ready, model:', MODEL)
 
 
+class RepeatedTextError(RuntimeError):
+    """Ollama stopped the reply because the model kept repeating the same tokens."""
+
+
 def ask_model(messages, seed=None):
     options = {'num_ctx': 8192}
     if seed is not None:
@@ -75,7 +85,15 @@ def ask_model(messages, seed=None):
         'format': 'json',
         'options': options,
     }, timeout=180)
-    response.raise_for_status()
+    if response.status_code != 200:
+        # Ollama puts the reason in the body, e.g. "prediction aborted, token repeat limit reached".
+        try:
+            reason = response.json().get('error', '')
+        except ValueError:
+            reason = response.text[:200]
+        if 'repeat limit' in reason:
+            raise RepeatedTextError('Ollama ' + str(response.status_code) + ': ' + reason)
+        raise RuntimeError('Ollama ' + str(response.status_code) + ': ' + (reason or response.reason))
     return response.json()['message']['content']
 
 
@@ -728,6 +746,10 @@ def render_briefing(label, question, tool_calls, tool_results, answer):
         for (ticker, name, cause), effects in merged.items():
             lines.append('- ' + ticker + ' (' + name + '): ' + cause + (', so ' + '; '.join(effects) if effects else '')
                          + '.')
+    withheld = sorted({ticker for outcome in tool_results for ticker in outcome['data'].get('names_not_shown', [])})
+    if withheld:
+        lines += ['', 'Names not shown: ' + ', '.join(withheld) + '. In the file the company name is not a plain name, '
+                  'so the tools passed on the ticker only.']
     lines += ['', 'Python checked that every number above appears in a tool result. This describes a '
               'fictional sample portfolio and is not personal investment advice.']
     return '\n'.join(lines)
@@ -737,11 +759,26 @@ def render_briefing(label, question, tool_calls, tool_results, answer):
 # 5. The agent loop
 # ------------------------------------------------------------------------
 
-def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STEPS, verbose=True):
+MODES = ('structured', 'free')
+
+
+def answer_mode(mode):
+    """The prompt, the final-answer check and the briefing writer for one answer mode."""
+    if mode == 'free':
+        return make_system_prompt, check_final_answer, render_briefing
+    if mode == 'structured':
+        # Imported here because structured_answers imports this module.
+        import structured_answers
+        return structured_answers.make_prompt, structured_answers.check_answer, structured_answers.render_briefing
+    raise ValueError('mode must be one of: ' + ', '.join(MODES))
+
+
+def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STEPS, verbose=True, mode='structured'):
+    make_prompt, check_answer, write_briefing = answer_mode(mode)
     portfolio = load_portfolio(portfolio_file)
     label = label or portfolio['file']
     messages = [
-        {'role': 'system', 'content': make_system_prompt()},
+        {'role': 'system', 'content': make_prompt()},
         # The label is only for the printed briefing. When the model saw "Portfolio A" here, it
         # sent it as a ticker in the development runs, so it is not shown to the model.
         {'role': 'user', 'content': 'Question about the loaded portfolio: ' + question},
@@ -750,6 +787,7 @@ def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STE
         'portfolio_file': portfolio['file'],
         'label': label,
         'question': question,
+        'mode': mode,
         'model': MODEL,
         'seed': seed,
         'status': 'step_limit',
@@ -765,15 +803,32 @@ def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STE
 
     for step in range(1, max_steps + 1):
         raw = None
+        repeated = False
         for attempt in range(MODEL_RETRIES + 1):
             try:
                 raw = ask_model(messages, seed)
+                break
+            except RepeatedTextError as error:
+                # The same request with the same seed loops the same way, so asking again
+                # does not help. The model is told what happened instead (see below).
+                record.setdefault('model_errors', []).append({'step': step, 'error': str(error)})
+                repeated = True
                 break
             except Exception as error:
                 print('MODEL ERROR:', error)
                 record.setdefault('model_errors', []).append({'step': step, 'error': str(error)})
                 if attempt < MODEL_RETRIES:
                     time.sleep(5)
+        if repeated:
+            outcome = result(False, 'Your last reply was stopped because it kept repeating the same text. Send one '
+                                    'complete JSON action, and keep every list short.')
+            if verbose:
+                print('\nSTEP', step)
+                print('MODEL REPLY STOPPED:', record['model_errors'][-1]['error'])
+                print('PYTHON NOTE: ' + json.dumps(outcome, ensure_ascii=False))
+            record['trace'].append({'step': step, 'error': record['model_errors'][-1]['error'], 'result': outcome})
+            messages.append({'role': 'user', 'content': 'PYTHON NOTE: ' + json.dumps(outcome, ensure_ascii=False)})
+            continue
         if raw is None:
             record['status'] = 'model_error'
             record['trace'].append({'step': step, 'error': record['model_errors'][-1]['error']})
@@ -791,7 +846,7 @@ def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STE
             prefix = 'PYTHON CHECK: '
             record['final_attempts'] += 1
             answer = proposal['argument']
-            problems = check_final_answer(answer, tool_results, question)
+            problems = check_answer(answer, tool_results, question)
             if problems and answer == last_rejected:
                 problems.insert(0, 'This is the same final_answer that was not accepted before. Change it.')
             if problems:
@@ -804,7 +859,7 @@ def run_agent(portfolio_file, question, label=None, seed=None, max_steps=MAX_STE
                 outcome = result(True, 'Final answer accepted.')
                 record['status'] = 'accepted'
                 record['final_answer'] = answer
-                record['briefing'] = render_briefing(label, question, record['tool_calls'], tool_results, answer)
+                record['briefing'] = write_briefing(label, question, record['tool_calls'], tool_results, answer)
         else:
             name, argument = proposal['action'], proposal['argument']
             same = [call for call in record['tool_calls'] if call['tool'] == name and call['argument'] == argument]
@@ -842,16 +897,20 @@ def main():
     parser.add_argument('--label', help='name printed on the briefing, for example "Portfolio A" (the model does '
                                         'not see it)')
     parser.add_argument('--seed', type=int, help='Ollama sampling seed, so a run can be repeated')
+    parser.add_argument('--mode', choices=MODES, default='structured',
+                        help='structured: Python checks each fact and writes the sentences (default); free: the '
+                             'model writes the briefing, as in the mini project')
     parser.add_argument('--trace', help='save the full record of the run to this JSON file')
     args = parser.parse_args()
 
     prepare_ollama()
-    record = run_agent(args.portfolio, args.question, label=args.label, seed=args.seed)
+    record = run_agent(args.portfolio, args.question, label=args.label, seed=args.seed, mode=args.mode)
     if args.trace:
         with open(args.trace, 'w', encoding='utf-8') as file:
             json.dump(record, file, indent=2, ensure_ascii=False)
 
-    print('\nSTOPPED:', record['status'], '| steps:', record['steps'], '| seconds:', record['seconds'])
+    print('\nSTOPPED:', record['status'], '| mode:', record['mode'], '| steps:', record['steps'], '| seconds:',
+          record['seconds'])
     if record['briefing']:
         print('\n' + record['briefing'])
 

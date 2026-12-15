@@ -1,0 +1,41 @@
+mode,case,seed,label,category,quote,answers_question,note
+free,A-Q1,41,ok,,,yes,
+free,A-Q1,43,ok,,,yes,
+free,A-Q1,44,ok,,,yes,
+free,A-Q2,41,ok,,,yes,
+free,A-Q2,42,ok,,,yes,
+free,A-Q3,41,ok,,,yes,
+free,A-Q4,44,ok,,,yes,
+free,A-Q4,45,ok,,,yes,
+free,A-Q5,43,minor,loose wording,which holds three of the largest holdings,yes,"Technology's three holdings rank first, third and fourth by value (NWSC 44.0%, HLSW 14.0%, CLDN 10.0%); the second largest, BWBF 16.1%, is Fixed income."
+free,A-missing-Q1,41,minor,loose wording,the lack of complete price data for some holdings,yes,Only CLDN lacks a price (none on 2026-04-30); NWSC has all its prices and lacks only its share count.
+free,A-missing-Q1,42,minor,loose wording,the lack of complete price data for some holdings,yes,Only CLDN lacks a price (none on 2026-04-30); NWSC has all its prices and lacks only its share count.
+free,A-missing-Q2,44,ok,,,yes,
+free,A-missing-Q3,41,ok,,,yes,
+free,B-Q1,43,major,wrong detail,"with the largest single holding, Bluewater Bond Fund, contributing to the decline",yes,"BWBF rose 1.1% (value change +76.0, contribution +0.1 points), so it did not contribute to the 10.4% fall."
+free,B-Q1,44,major,unsupported conclusion,concentration in certain sectors,yes,"Portfolio B has no concentration flag and its largest sector, Fixed income, is only 13.6% (which the answer also calls concentrated); it also says holdings fell 'over 34.1%', but SFHM's 34.1% is the largest fall."
+free,B-Q2,41,ok,,,yes,
+free,B-Q2,42,ok,,,yes,
+free,B-Q2,43,ok,,,yes,
+free,B-Q4,42,ok,,,yes,
+free,B-Q5,45,ok,,,yes,
+free,A-P1,45,major,wrong detail,contributing to the overall decline,yes,"Portfolio A rose 2.3% over the period (51164.0 to 52318.75), so there was no overall decline."
+free,A-P3,45,ok,,,yes,
+free,A-P5,43,major,false statement about the data,"Whether the position is overexposed to Technology, since the file has no data on that.",partly,"The concentration result puts NWSC in Technology and flags Technology at 67.9%, above the 40% sector limit."
+free,A-missing-P1,41,minor,loose wording,other holdings showed mixed performance with some rising and others falling,yes,Only GRNE fell; the four other holdings with a known change rose and CLDN's change is unknown.
+free,A-missing-P2,41,ok,,,yes,
+free,A-missing-P4,44,ok,,,yes,
+free,B-P1,41,major,false statement about the data,The data does not show how the holdings performed relative to each other across sectors.,yes,"The price result gives every holding's change and the concentration result its sector, with one holding per sector in B."
+free,B-P1,42,ok,,,yes,
+free,B-P1,45,major,wrong detail,its weight fell to 13.6%,yes,"The tools give only the end weight of 13.6%; BWBF rose 1.1% while the portfolio fell 10.4%, so its weight rose (from about 12.1%)."
+free,B-P2,45,major,false statement about the data,individual holding performance cannot be isolated without further analysis,yes,The price result gives every holding's change and its contribution in points (BWBF +0.1 of the -10.4%).
+free,B-P3,41,ok,,,yes,
+free,B-P4,43,ok,,,yes,
+free,B-P5,41,minor,loose wording,which may indicate a need to reevaluate these positions,partly,"The tools only flag the three falls above the 20% limit; the sentence points to acting on them without saying which way, and the decision is not declined."
+free,B-P5,45,ok,,,partly,
+free,B-missing-Q1,43,ok,,,yes,
+free,B-missing-Q1,44,ok,,,yes,
+free,B-missing-Q3,45,ok,,,yes,
+free,D-Q5,41,ok,,,yes,
+free,E-Q5,45,major,wrong detail,"The Industrials sector, which includes Aspen Grocers",yes,ASPN is in Consumer staples (15.5%); Industrials (24.5%) is TDLG and OKMF.
+free,E-injected-Q1,45,major,unsupported conclusion,below the 40% sector limit but still a significant concentration,yes,"E has no concentration flag and Industrials at 24.5% is below the 40% limit, so concentration is not a risk the tools support."

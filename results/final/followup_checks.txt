@@ -1,0 +1,21 @@
+=== REPEAT STOPS
+free\D-Q2-s43.json | step 3 | run ended accepted | reply
+structured\A-missing-P3-s44.json | step 3 | run ended accepted | reply
+structured\A-missing-P5-s41.json | step 3 | run ended accepted | stopped again, stopped again, stopped again
+structured\A-missing-Q3-s43.json | step 3 | run ended accepted | reply
+structured\B-P1-s41.json | step 3 | run ended accepted | reply
+structured\B-Q1-s43.json | step 3 | run ended accepted | reply
+structured\B-Q1-s44.json | step 3 | run ended accepted | stopped again, stopped again, stopped again
+stopped replies found: 7
+=== RERUN CHECK
+free A-Q5-s41 | replies differ from step 2 | status accepted -> accepted
+free B-Q4-s42 | replies differ from step 2 | status accepted -> accepted
+free B-missing-Q2-s42 | replies differ from step 3 | status accepted -> accepted
+structured A-missing-Q3-s42 | replies differ from step 3 | status accepted -> accepted
+structured E-Q3-s45 | replies differ from step 2 | status accepted -> accepted
+structured E-Q4-s44 | replies identical | status accepted -> accepted
+structured B-missing-Q1-s44 | replies differ from step 3 | status accepted -> accepted
+structured B-missing-Q4-s42 | replies identical | status accepted -> accepted
+structured B-Q3-s43 | replies identical | status accepted -> accepted
+structured A-Q4-s42 | replies differ from step 5 | status accepted -> accepted
+identical replies: 3 of 10; same final status: 10 of 10
