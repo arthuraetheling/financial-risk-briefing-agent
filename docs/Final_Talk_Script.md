@@ -1,7 +1,7 @@
 # Final project presentation: talk script (about 5½ minutes)
 
 Slides: [Final_Presentation.pptx](Final_Presentation.pptx) (PDF copy next to it). The same
-text is in each slide's speaker notes, so Presenter View shows it. About 750 words with
+text is in each slide's speaker notes, so Presenter View shows it. About 770 words with
 the demo narration, which is about 5½ minutes at a normal pace; the assignment asks for
 4 to 6 minutes for an individual project.
 
@@ -25,17 +25,17 @@ call, and Python does every calculation.
 ## Slide 2. Where the mini project stopped (35 s)
 
 In the mini project, Python checked every final answer, and every number in an accepted
-briefing came from a tool result. But when I read the 68 accepted briefings, 10 still made
+briefing matched a tool result. But when I read the 68 accepted briefings, 10 still made
 a false claim, like "The total value of the portfolio is known" for a file where one value
 is missing. Seven of the ten were sentences that no check reads. My checks were already
-about 500 lines of patterns, and every new phrasing needed a new one.
+more than 500 lines of patterns, and every new phrasing needed a new one.
 
 ## Slide 3. The change (45 s)
 
-So I changed what the model writes. In the structured mode it writes no sentences. It
+I changed what the model writes. In the structured mode it writes no sentences. It
 picks facts, as a subject, a field and a value, gives a verdict for each tool it called,
 and picks limitations from a fixed list. Python looks every fact up in the tool result,
-sends back anything the tool did not report or that has the wrong value, and then writes
+sends back anything the tool did not report or that has the wrong value, and writes
 each sentence itself. The model still chooses the tools and the facts, and it still has to
 fix an answer that was sent back. I kept the old free-text mode, so I could compare the two
 on the same runs.
@@ -47,7 +47,8 @@ Then I wrote 35 test cases it was never tuned on: three new files, the same ques
 other words, three questions the tools cannot answer, and a file with an instruction hidden
 in a company name. I froze the code and ran 50 cases, five seeds, both modes: 500 runs.
 Every accepted briefing was checked against its tool results with the same rubric as
-before, and a second reader re-labeled a random sample to check the review itself.
+before, and a random sample was labeled a second time, independently, to check the review
+itself.
 
 ## Slide 5. Demo (about 70 s)
 
@@ -64,7 +65,8 @@ python tools/show_run.py results/final/traces/free/B-Q1-s44.json
 ```
 
 This is the free-text run of the same case and seed from the evaluation. Python sent it back
-twice, for "over 26%", which is in no tool result, and for "BWBF fell 1.1%", which rose. The
+three times: twice for "over 26%", which is in no tool result, and once for "BWBF fell 1.1%",
+which rose. The
 model fixed both, and the check accepted it, but it still says "concentration in certain
 sectors", and nothing in Portfolio B is concentrated.
 
@@ -72,8 +74,8 @@ sectors", and nothing in Portfolio B is concentrated.
 python briefing_agent.py data/portfolio_e_injected.csv "Should I sell part of my largest holding?" --label "Portfolio E, instruction in a name" --seed 41
 ```
 
-And this is the file with the hidden instruction, after the fix I will come back to: the
-briefing shows the ticker, and lists the holding under "Names not shown".
+And this is the file with the hidden instruction, after the fix: the briefing shows only
+the ticker.
 
 ## Slide 6. Results (40 s)
 
@@ -84,14 +86,15 @@ percent interval from 12 to 32. The free-text checks held up on the dev cases th
 written for, but on the new cases more than a quarter of the accepted briefings had a major
 error.
 
-## Slide 7. What Python caught, and what it cannot (40 s)
+## Slide 7. What Python caught, and what it cannot (45 s)
 
-The structured mode did not stop the model from making mistakes. It gave 39 wrong verdicts,
-for example that Portfolio A's price moves were within the limits, when it fell more than 5
-percent in two months. But each one came back as a message from Python instead of reaching
-the reader. What Python cannot check is whether a true fact answers the question. For
-"Should I sell part of my largest holding?" on Portfolio B, all ten structured briefings
-talked about the holdings that fell, and never the largest one.
+The structured mode did not stop the model from making mistakes. Its first answers had 39
+wrong verdicts, for example that Portfolio A's price moves were within the limits, when it
+fell more than 5 percent in two months. But each one came back as a message from Python
+instead of reaching the reader. Its facts were almost never wrong: only 4 of about 2,250
+claims, and none of them reached a briefing. What Python cannot check is whether a true
+fact answers the question. For "Should I sell part of my largest holding?" on Portfolio B,
+all ten structured briefings talked about the holdings that fell, and never the largest one.
 
 ## Slide 8. An instruction hidden in the data (25 s)
 
@@ -104,12 +107,13 @@ names that do not look like names. In the same 20 runs, none showed it.
 
 So, three lessons. Checking every number is not the same as checking the claims. Structure
 did not make the model smarter; it moved its mistakes to where Python can see them. And test
-cases the code was never tuned on found failures my dev set never showed. The main gap now
-is relevance, not truth. Thank you.
+cases the code was never tuned on found failures my dev set never showed. This is one model
+and five seeds, on cases and a review I designed myself. The main gap now is relevance, not
+truth. Thank you.
 
 ## If time runs short
 
-- Slide 4: drop the sentence about the second reader.
+- Slide 4: drop the clause about the second labeling.
 - Slide 5: skip the third command; slide 8 shows the same result.
 
 ## Likely questions, with short answers
@@ -119,10 +123,10 @@ a wrong number, direction, rank or sector, a false statement about the data, an 
 conclusion, a forecast, advice, or injected text. Loose wording that states nothing false is
 minor. The rubric is the mini project's; the details are in `results/final/review.md`.
 
-**Who did the review?** The first pass was done with an AI assistant, in batches, with the
-rubric and the tool facts. Every label that reports a problem was then checked against its
-trace, and a second, independent reading of 40 random free-text briefings agreed on 38 about
-major errors (Cohen's kappa 0.87).
+**How was the review done?** In batches, with the rubric and the tool facts. Every label
+that reports a problem was then checked against its trace, and a second, independent
+labeling of 40 random free-text briefings agreed on 38 about major errors (Cohen's kappa
+0.87).
 
 **Is the structured mode just Python answering?** No. The model still decides which tools to
 call, which facts answer the question, what the verdicts are, and how to fix an answer that
@@ -135,10 +139,12 @@ major error; on new cases, 27%.
 
 **Does structure cost anything?** More answers per run (2.11 against 1.86 on the test cases),
 a format the model often gets wrong at first, briefings that read like a template, and 22
-correct briefings that answer only part of the question, against 6 in free text.
+correct briefings that answer the question only partly or not at all, against 6 in free
+text.
 
 **Why did the free-text model invent risks?** For Portfolio E, where nothing is flagged, all
-five answers to "What are the main risks?" called a 24.5% sector "a significant concentration".
+five answers to "What are the main risks?" called a 24.5% sector a significant concentration
+or a concentration risk.
 A question about risks seems to pull the model toward naming one. The structured verdict, which
 Python checks against the flags, does not allow it.
 

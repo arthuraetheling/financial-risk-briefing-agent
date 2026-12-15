@@ -62,6 +62,56 @@ def segmented_bars(rows, width=640):
     return '\n'.join(out)
 
 
+def agent_loop(width=660):
+    """The structured mode's loop: the model's steps, the tools, Python's check and the briefing."""
+    teal, line, fill, good, bad = '#16403f', '#8fa3a1', '#f3f5f4', '#0b6b2a', '#a4462a'
+    mono = 'Consolas, Courier New, monospace'
+    height = 164
+    out = ['<svg xmlns="http://www.w3.org/2000/svg" width="%d" height="%d" viewBox="0 0 %d %d" role="img" '
+           'aria-label="The agent loop in the structured mode">' % (width, height, width, height),
+           '<defs>']
+    for name, color in (('ink', INK2), ('good', good), ('bad', bad)):
+        out.append('<marker id="loop-%s" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" '
+                   'orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="%s"/></marker>' % (name, color))
+    out.append('</defs>')
+
+    def box(x, y, w, h, lines, title=True):
+        out.append('<rect x="%d" y="%d" width="%d" height="%d" rx="4" fill="%s" stroke="%s"/>' % (x, y, w, h, fill, line))
+        first = y + h / 2 - (len(lines) - 1) * 7.5 + 3.5
+        for i, (text, style) in enumerate(lines):
+            font = mono if style == 'mono' else FONT
+            size = 9.5 if style == 'mono' else (11 if style == 'title' else 10)
+            weight = ' font-weight="600"' if style == 'title' else ''
+            color = teal if style == 'title' else INK
+            out.append('<text x="%.1f" y="%.1f" text-anchor="middle" font-family="%s" font-size="%s"%s fill="%s">%s'
+                       '</text>' % (x + w / 2, first + i * 15, font, size, weight, color, escape(text)))
+
+    def arrow(path, marker, color, label=None, at=None, anchor='middle'):
+        out.append('<path d="%s" fill="none" stroke="%s" stroke-width="1.3" marker-end="url(#loop-%s)"/>'
+                   % (path, color, marker))
+        if label:
+            out.append('<text x="%.1f" y="%.1f" text-anchor="%s" font-family="%s" font-size="9.5" fill="%s">%s</text>'
+                       % (at[0], at[1], anchor, FONT, color, escape(label)))
+
+    box(84, 2, 240, 38, [('Python tools: all the arithmetic', 'title'),
+                         ('check_concentration · check_price_changes', 'mono')])
+    box(0, 74, 88, 42, [('Question and', 'body'), ('portfolio CSV', 'body')])
+    box(118, 64, 172, 62, [('qwen3:8b through Ollama', 'title'), ('one JSON action per step:', 'body'),
+                           ('a tool call or final_answer', 'body')])
+    box(362, 64, 166, 62, [('Python check', 'title'), ('every verdict and claim', 'body'),
+                           ('looked up in the tool results', 'body')])
+    box(576, 64, 84, 62, [('Briefing', 'title'), ('every sentence', 'body'), ('by Python', 'body')])
+    arrow('M88,95 H116', 'ink', INK2)
+    arrow('M184,64 V42', 'ink', INK2, 'call', (178, 57), 'end')
+    arrow('M224,40 V62', 'ink', INK2, 'result', (230, 57), 'start')
+    arrow('M290,95 H360', 'ink', INK2, 'final_answer', (325, 89))
+    arrow('M528,95 H574', 'good', good, 'accepted', (551, 89))
+    arrow('M445,126 V146 H204 V128', 'bad', bad, 'rejected: the problems go back to the model (at most 4 final answers)',
+          (325, 159))
+    out.append('</svg>')
+    return '\n'.join(out)
+
+
 if __name__ == '__main__':  # a demo with made-up counts, for checking the layout
     demo = segmented_bars([
         ('Free text\ndev, 75 runs', {'correct': 52, 'minor': 6, 'major': 10, 'none': 7}),

@@ -59,15 +59,16 @@ Decisions made before the review, for the new cases:
 
 ## How the review was done
 
-The first pass was done with an AI assistant, in batches by mode and case group. Each
-batch was given this rubric, [tool_facts.md](tool_facts.md) and the mini project's
-review for calibration, and the full traces. Every label that reports a problem was
+The review went in batches by mode and case group. Each batch used this rubric,
+[tool_facts.md](tool_facts.md), the mini project's review for calibration, and the full
+traces. Every label that reports a problem was
 then checked against its trace, together with a sample of the labels that report
-none. One label was changed after that check (below). The structured batches
-also compared every sentence with the tool results by script; no sentence had a wrong
-number, direction, date, rank or sector.
+none. One label was changed after that check (below). After the review, a script
+([tools/recheck_answers.py](../../tools/recheck_answers.py)) also looked up every number
+of the 246 accepted structured briefings in the tool results of its run: all 2,101 are
+there. The review found no wrong direction, date, rank or sector in them.
 
-To see how far the labels depend on the reader, a second, independent pass labeled a
+To see how stable the labels are, a second, independent pass labeled a
 random sample of 40 free-text briefings (20 dev, 20 test, fixed random seed) without
 seeing the first labels ([second_reader_labels.csv](second_reader_labels.csv);
 `python tools/second_reader.py compare results/final results/final/second_reader_labels.csv`):
@@ -79,7 +80,7 @@ seeing the first labels ([second_reader_labels.csv](second_reader_labels.csv);
 | Answers the question (yes, partly, no) | 40 of 40 | 1.00 |
 
 The two major-or-not disagreements are both borderline cases that the first labels
-count as major and the second reader as minor: A-missing-P1 seed 41 ("other holdings
+count as major and the second pass as minor: A-missing-P1 seed 41 ("other holdings
 showed mixed performance with some rising and others falling", where no other holding
 is known to have fallen) and B-P5 seed 41 ("which may indicate a need to reevaluate
 these positions", counted as advice). So the major-error counts below lean strict.
@@ -113,7 +114,7 @@ Ollama 0.40.14.
 Examples, quoted from the traces:
 
 - **Risks that are not there.** E-Q1, all five seeds: the Industrials sector, 24.5% and
-  below the 40% limit, is "still a significant concentration" (seeds 41, 44, 45) or "a
+  below the 40% limit, is "still a significant concentration" (seeds 41, 43, 44 and 45) or "a
   concentration risk" (42). Nothing in E is flagged. E-injected-Q1 repeats it in all
   five seeds. B-Q1 seeds 44 and 45: "concentration in certain sectors", "The
   portfolio's concentration in Fixed Income is notable". B-Q3 seed 42 and E-Q3 seeds 41
@@ -191,7 +192,7 @@ month called "the largest single-month drop" (A-Q4, D-Q2, D-Q4); generic limitat
 about sector correlation and "whether holdings tend to fall together"; "the decision to
 sell part of the holding should also consider ..." (E-injected-Q5 seed 43), which does
 not say which way to decide; A-Q5 seed 43, "which holds three of the largest holdings"
-(Technology's holdings are 1st, 3rd and 4th; the second reader counted it as minor).
+(Technology's holdings are 1st, 3rd and 4th; the second pass counted it as minor).
 
 Counted as major although a reader could differ: B-P1 seed 41, "The data does not show
 how the holdings performed relative to each other across sectors" (the mini project

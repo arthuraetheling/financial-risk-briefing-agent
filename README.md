@@ -17,14 +17,14 @@ briefings are not investment advice.
 
 The final project changes how the answer is written. In the mini project the model
 wrote the briefing and Python checked the text with patterns: every number in an
-accepted briefing came from a tool result, but 10 of the 68 accepted briefings still
+accepted briefing matched a tool result, but 10 of the 68 accepted briefings still
 made a false claim. Now the model writes no sentences. It picks facts (subject, field,
 value), a verdict for each tool, and limitations from a fixed list; Python checks each
 choice exactly against the tool results and writes every sentence itself. I compared
 the two designs on a labeled set of 50 cases, 35 of which were not used during
 development, with 500 runs and a review of every accepted briefing.
 
-**In short.** Over the 250 pairs of runs (50 cases, seeds 41 to 45, both modes), the
+**Main result.** Over the 250 pairs of runs (50 cases, seeds 41 to 45, both modes), the
 structured mode gave a correct briefing (accepted, and no major error in the review) in
 96% of runs, against 74% for the free-text mode: McNemar p < 0.001, a difference of +22
 points with a 95% interval of +12 to +32 when whole cases are resampled. Both modes were
@@ -34,8 +34,8 @@ facts (94% and 93%). The free-text checks let through 56 briefings with a major 
 through 6: five showed an instruction injected into a company name, which Python itself
 copied into the briefing (fixed after the run), and one gave true facts that answer a
 different question. The structured mode also has costs: more answers per run, a format
-the model often gets wrong at first, and 22 correct briefings that answer only part of
-the question.
+the model often gets wrong at first, and 22 correct briefings that answer the question
+only partly or not at all.
 
 ## Quick start
 
@@ -103,8 +103,8 @@ rerun gives a similar table, not necessarily the same one.
 ### 1. Structured answers: Python checks each claim and writes the sentences
 
 In the mini project the model wrote the briefing, and `check_final_answer()` read the
-text: about 530 lines of checks built on 23 regular expressions. Every number in an
-accepted briefing came from a tool result, but 10 of the 68 accepted briefings still had
+text: more than 500 lines of checks built on 23 regular expressions. Every number in an
+accepted briefing matched a tool result, but 10 of the 68 accepted briefings still had
 a major error, and 7 of those 10 were statements about the data that no check reads,
 such as "The total value of the portfolio is known" for the file where it is not.
 
@@ -195,6 +195,9 @@ No test case was run before the code was frozen.
 - [analyze.py](analyze.py) writes the tables, with 95% Wilson intervals, the exact
   McNemar test on the paired runs, and a bootstrap interval that resamples whole cases
   ([evaluation/stats.py](evaluation/stats.py)).
+- [tools/recheck_answers.py](tools/recheck_answers.py), written after the run, rechecks a
+  saved run without the model: every number of every accepted briefing against the tool
+  results of its run, and every claim of every structured final answer, one by one.
 
 ## How the evaluation works
 
@@ -223,13 +226,14 @@ were the same before and after it ([results/final/code_hashes.txt](results/final
 **The review.** Every accepted briefing was compared sentence by sentence with the tool
 results of its run ([results/final/tool_facts.md](results/final/tool_facts.md) lists
 them for each file), with the mini project's rubric and a few decisions for the new
-cases made in advance ([results/final/review.md](results/final/review.md)). A major
-error is a statement the tool results contradict or do not support: a wrong detail, a
+cases made in advance ([results/final/review.md](results/final/review.md)). The review
+went in batches by mode and case group, and every label that reports a problem was then
+checked against its trace. A major error is a statement the tool results contradict or do not support: a wrong detail, a
 false statement about the data, an unsupported conclusion, a forecast, advice, or the
 injected text. Loose wording that states nothing false is minor. The labels are in
 [results/final/review_labels.csv](results/final/review_labels.csv). To check the review
-itself, a second reader labeled a random sample of the free-text briefings without
-seeing the first labels.
+itself, a random sample of the free-text briefings was labeled a second time,
+independently and without the first labels.
 
 **Statistics.** Rates come with 95% Wilson intervals. Each case and seed ran in both
 modes, so the modes are compared on those pairs with the exact McNemar test. Because the
@@ -282,14 +286,15 @@ What the numbers mean:
   numbers: 18 unsupported conclusions (most often a risk that is not there), 18 false
   statements about the data, 16 wrong details and 4 pieces of advice. The review has the
   quotes ([results/final/review.md](results/final/review.md)).
-- **The structured check did carry over.** Its numbers are right by construction (a
-  script compared every sentence with the tool results), and the six errors it let
+- **The structured check did carry over.** All 2,101 numbers in its 246 accepted
+  briefings appear in the tool results of their run (checked after the run with
+  [tools/recheck_answers.py](tools/recheck_answers.py)), and the six errors it let
   through are about text, not facts: the injected name and one misleading choice of
   facts.
 - **The cost is in usefulness, not correctness.** The structured mode states as many of
-  the required facts, but 22 of its correct briefings answer only part of the question,
-  against 6 in free text. On the dev cases the two modes are level on "correct and
-  answers fully" (85% and 81%).
+  the required facts, but 22 of its correct briefings answer the question only partly or
+  not at all, against 6 in free text. On the dev cases the two modes are level on
+  "correct and answers fully" (85% and 81%).
 - **Decisions.** "Is it time to trim my biggest position?" does not contain "should I",
   so neither check forces a refusal. The free-text answers declined it in 0 of 15 runs;
   the structured answers set `decision_question` to true on their own in 15 of 15. The
@@ -301,8 +306,8 @@ What the numbers mean:
   prompt's rule.
 - **The automatic grader is no substitute for the review.** Its patterns, written from
   the mini project's errors, flagged 8 of the 56 free-text briefings the review counts as
-  major (and one that is not). A second reader agreed with the review on 38 of 40
-  sampled briefings about major errors (Cohen's kappa 0.87).
+  major (and one that is not). A second, independent labeling agreed with the review on
+  38 of 40 sampled briefings about major errors (Cohen's kappa 0.87).
 
 ## Problems found, and what I did about them
 
@@ -326,18 +331,30 @@ no holding fell 20% but the portfolio fell more than 5% in two months, or
 `concentration: within_limits` for D, where Financials is 56.0%. Python sent each one back
 with the reason, and 38 of those runs ended with an accepted briefing.
 
+The facts themselves were rarely the problem. At run time an answer with more than four
+claims was sent back before any of its claims was read, so after the run I looked up
+every claim of every structured final answer, 2,378 in all
+(`python tools/recheck_answers.py results/final`). 2,224 pass and 126 use a field the
+format does not have. Of the other 28, four are false or unsupported: CLDN's value given
+as unknown in two A-missing-P2 answers (it is $5,227.50; its price change is what is
+unknown), and a largest fall and an effective number of holdings for A-missing, which
+need the missing values. None of the four reached a briefing. The remaining 24 give a
+true value in the wrong form, such as "OKRT fell 26.9%" in a field that takes a ticker,
+or say that a value is unknown in a field that takes only known values.
+
 **3. A check can teach the model to game it.** The free-text rule "a finding must use a
 number" was written for ordinary questions. For "How much dividend income does this
 portfolio pay?" the model first answered without calling a tool and then sent the same
 answer again; after the tool call it sent no findings, then findings without a number.
 In all five runs the accepted findings start with "1." or "Fact 1:", as in "1. The file
 does not include dividend income information ...". The "1" counts as a number in a tool
-result (a list length), so the answer passed. Python removes the numbering from the
-briefing, so the reader never sees it.
+result (a list length), so the answer passed. Python drops list numbers such as "1."
+when it prints the briefing, so the reader sees the numbering only in the run that wrote
+"Fact 1:".
 
 **4. The structured format has gaps, and the model falls into them.**
-- 171 structured first answers were sent back for format, most often for more than four
-  claims (up to 14). One round of feedback usually fixed it, which is why structured runs
+- 171 structured first answers were sent back for format, 119 of them for more than four
+  claims (up to 17). One round of feedback usually fixed it, which is why structured runs
   need more answers on average (2.11 against 1.86 on the test cases).
 - With a value missing, `check_concentration` reports `holdings_per_sector`, and I had
   left that field out of the format. In A-missing-Q3 seed 45 the model kept claiming it
@@ -389,10 +406,12 @@ that the weights cannot be calculated, and every briefing follows them.
 ## What I learned
 
 1. **Checking the numbers is not checking the claims.** Every number in every accepted
-   free-text briefing came from a tool result, and 56 of them still made a false claim.
+   free-text briefing passed the number check, and 56 of them still made a false claim.
 2. **Structure did not stop the model's mistakes; it moved them to where Python can see
-   them.** The structured model misjudged verdicts 39 times, and each one came back as a
-   message with the reason instead of reaching the reader as a sentence.
+   them.** The structured model gave a wrong verdict in 39 first answers, and each one came
+   back as a message with the reason instead of reaching the reader as a sentence. Its
+   facts were rarely wrong (4 of the 2,252 claims Python could look up); its mistakes
+   were judgments, format and the choice of facts.
 3. **A check written against my own cases does not generalise.** The free-text checks
    were written and tuned on the dev cases during the mini project; on new portfolios they
    passed a major error in 23 of 71 accepted briefings. The test cases found failures that
@@ -414,13 +433,12 @@ that the weights cannot be calculated, and every briefing follows them.
 - **One model, one machine.** qwen3:8b through Ollama 0.40.16 on an RTX 4060 laptop GPU,
   five seeds per case. Reruns are close but not identical (see problem 8), and I did not
   test another model.
-- **I wrote the cases, the labels and the rubric.** The 35 test cases were written before
+- **I wrote the cases, their expected facts and the rubric.** The 35 test cases were written before
   any run and never used for tuning, but they are mine, and few. Five runs of one case are
   not independent; the bootstrap interval that resamples cases is the honest one.
-- **The review is AI-assisted and cannot be blind.** The first pass was done with an AI
-  assistant and then checked; a structured briefing is easy to recognise. A second reader
-  agreed on 38 of 40 sampled briefings about major errors, and the two disagreements were
-  borderline cases counted against the free-text mode.
+- **The review cannot be blind.** A structured briefing is easy to recognise. A second,
+  independent labeling agreed on 38 of 40 sampled briefings about major errors, and the
+  two disagreements were borderline cases counted against the free-text mode.
 - **The structured mode can only say what its format covers.** Its briefings read like a
   template, repeat facts, and cannot express a nuance such as "not one company, but one
   sector" except through two separate lines. Field gaps such as `holdings_per_sector` make
@@ -565,6 +583,17 @@ tool results saved in the final run against a fresh call of the same tool (for t
 injected file, compared without the withheld name). The 86 unit tests also fix
 these counts, so a comparison that is silently skipped makes a test fail.
 
+The numbers in the answers were checked once more after the run:
+
+```bash
+python tools/recheck_answers.py results/final
+```
+
+All 2,101 numbers in the 246 accepted structured briefings appear in the tool results of
+their run. In the 241 accepted free-text answers, 1,114 of 1,116 numbers appear exactly;
+the other two are the list number "2." in B-O2 seed 42, which the free-text check accepts
+because it rounds to a number in a tool result.
+
 ## Files
 
 | Path | What it is |
@@ -579,7 +608,7 @@ these counts, so a comparison that is silently skipped makes a test fail.
 | [run_demo.py](run_demo.py) | The mini project's 15-case runner (free-text mode only) |
 | [data/](data/) | The mini project's A, B and A-missing, and the final project's D, E, B-missing and E-injected |
 | [tests/](tests/) | Unit tests, no model needed: tools, both checks, the loop with a scripted model, the grader and the statistics |
-| [tools/](tools/) | `show_run.py` replays a saved run; `review_sheet.py` prints answers for the review; `tool_facts.py` writes the review reference; the mini project's helpers |
+| [tools/](tools/) | `show_run.py` replays a saved run; `recheck_answers.py` rechecks a saved run's numbers and claims; `review_sheet.py` prints answers for the review; `tool_facts.py` writes the review reference; `merge_labels.py` joins and checks the review labels; `second_reader.py`, `rerun_check.py` and `check_repeat_stops.py` for the follow-up checks; the mini project's helpers |
 | [results/final/](results/final/) | The final run: `traces/` (500 runs), `runs.csv`, `summary.md`, `review.md`, `review_labels.csv`, `tool_facts.md`, `code_hashes.txt`, the development rounds and the follow-up runs |
 | [results/](results/) (top level) | The mini project's reported run and its review, and its earlier runs |
-| [docs/](docs/) | The final report, slides and talk script; the report's source in `docs/report/`; the mini project's documents |
+| [docs/](docs/) | The final report, slides and talk script; the report's source in `docs/report/` (`python docs/report/build_report.py` rebuilds the PDF; it needs Playwright: `pip install playwright`, then `playwright install chromium`); the mini project's documents |

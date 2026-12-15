@@ -3,10 +3,11 @@
 Usage (from the project folder):
     python docs/report/build_report.py
 
-The text of the report is in report.html. This script writes Figure 1 from
-results/final/runs.csv and results/final/review_labels.csv (the same counts as
-analyze.py), puts it where report.html has <!--FIGURE1-->, and prints the page to PDF
-with Playwright's Chromium (pip install playwright, then: playwright install chromium).
+The text of the report is in report.html. This script draws Figure 1 (the agent loop)
+and writes Figure 2 from results/final/runs.csv and results/final/review_labels.csv (the
+same counts as analyze.py), puts them where report.html has <!--LOOP--> and <!--FIGURE2-->,
+and prints the page to PDF with Playwright's Chromium (pip install playwright, then:
+playwright install chromium).
 To add the video link, edit VIDEO_LINK below and run the script again.
 """
 
@@ -19,7 +20,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(HERE))
 
 import analyze  # noqa: E402
-from figures import segmented_bars  # noqa: E402
+from figures import agent_loop, segmented_bars  # noqa: E402
 
 VIDEO_LINK = ''  # put the link to the recorded presentation here
 REPO_LINK = 'https://github.com/arthuraetheling/financial-risk-briefing-agent'
@@ -40,7 +41,7 @@ def outcome_counts(rows, mode, split):
     return counts, len(group)
 
 
-def figure1(rows):
+def figure2(rows):
     bars = []
     for split in ('dev', 'test'):
         for mode, name in (('free', 'Free text'), ('structured', 'Structured')):
@@ -55,7 +56,8 @@ def main():
         sys.exit('results/final/review_labels.csv is missing: the figure needs the review labels.')
     html = (HERE / 'report.html').read_text(encoding='utf-8')
     video = ('<a href="%s">%s</a>' % (VIDEO_LINK, VIDEO_LINK)) if VIDEO_LINK else 'uploaded with this report'
-    html = html.replace('<!--FIGURE1-->', figure1(rows)).replace('<!--VIDEO-->', video)
+    html = html.replace('<!--LOOP-->', agent_loop()).replace('<!--FIGURE2-->', figure2(rows))
+    html = html.replace('<!--VIDEO-->', video)
     html = html.replace('<!--REPO-->', '<a href="%s">%s</a>' % (REPO_LINK, REPO_LINK.replace('https://', '')))
     built = HERE / '_built.html'
     built.write_text(html, encoding='utf-8')

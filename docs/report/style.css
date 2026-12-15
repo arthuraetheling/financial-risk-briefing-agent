@@ -29,3 +29,7 @@ figure { margin: 2pt 0 6pt; break-inside: avoid; }
 .bad { color: #a4462a; font-weight: bold; }
 .small { font-size: 8.8pt; }
 .pb { break-before: page; }
+.example > div { border: 1px solid #d9e0df; border-radius: 3pt; padding: 4pt 6pt 1pt; font-size: 8.8pt; }
+.example p { margin: 0 0 3pt; }
+.example pre { margin: 0 0 3pt; font-size: 8pt; white-space: pre; }
+.note code { white-space: nowrap; }
